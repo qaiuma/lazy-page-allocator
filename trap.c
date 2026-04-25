@@ -52,15 +52,33 @@ trap(struct trapframe *tf)
   }
 
   // CPS3250
-  // Page fault is handled in this if-statement block
-  if(tf->trapno == T_PGFLT){
-    uint faulting_va;
+// Page fault is handled in this if-statement block
+if(tf->trapno == T_PGFLT){
+  uint faulting_va;
+  faulting_va = rcr2();
 
-    faulting_va = rcr2();
-    cprintf("Unhandled page fault at va:0x%x!\n", faulting_va);
+  if(faulting_va <= proc->sz){
+    uint va = PGROUNDDOWN(faulting_va);
+    char *mem = kalloc();
+    if(mem == 0){
+      cprintf("kalloc failed\n");
+      proc->killed = 1;
+      return;
+    }
+    memset(mem, 0, PGSIZE);
+    if(mappages(proc->pgdir, (char*)va, PGSIZE, V2P(mem), PTE_W|PTE_U) < 0){
+      kfree(mem);
+      proc->killed = 1;
+      return;
+    }
+    return;
   }
 
-  switch(tf->trapno){
+  cprintf("Unhandled page fault at va:0x%x!\n", faulting_va);
+  }
+    
+
+switch(tf->trapno){
   case T_IRQ0 + IRQ_TIMER:
     if(cpu->id == 0){
       acquire(&tickslock);

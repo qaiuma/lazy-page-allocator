@@ -130,12 +130,11 @@ growproc(int n)
       // Just for passing the compilation
       // Remove the code from START to END
 /********** START **********/
-      if((sz = allocuvm(proc->pgdir, sz, sz + n)) == 0)
-      {
-        // CPS3250 debug
-        cprintf("Page allocation exceeds the heap limit!\n");
-        return -1;
-      }
+      if((uint)sz + n > KERNBASE){
+  cprintf("Page allocation exceeds the heap limit!\n");
+  return -1;
+}
+sz = sz + n;
 /********** END **********/
 
       // TODO: Implement lazy allocator here
